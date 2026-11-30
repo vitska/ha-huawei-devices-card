@@ -36,6 +36,17 @@ class HuaweiDevicesCard extends HTMLElement {
     return { entity: DEFAULT_ENTITY, sort: "download" };
   }
 
+  set hass(hass) {
+    this._hass = hass;
+    const state = hass.states[this._config.entity];
+    const signature = state
+      ? `${state.state}|${state.last_updated}|${this._config.show_inactive}|${this._config.sort}|${this._config.max_rows}`
+      : "missing";
+    if (signature === this._signature) return;
+    this._signature = signature;
+    this._render();
+  }
+
   setConfig(config) {
     this._config = {
       entity: DEFAULT_ENTITY,
@@ -46,11 +57,7 @@ class HuaweiDevicesCard extends HTMLElement {
       max_rows: 0,
       ...(config || {}),
     };
-    this._render();
-  }
-
-  set hass(hass) {
-    this._hass = hass;
+    this._signature = undefined;
     this._render();
   }
 
