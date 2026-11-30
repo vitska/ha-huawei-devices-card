@@ -208,6 +208,16 @@ class HuaweiDevicesCard extends HTMLElement {
 
   _formatCell(column, device) {
     const definition = COLUMNS[column.key];
+    if (column.key === "source") {
+      const value = device.ip_source;
+      if (value === "reserved") {
+        return `<span class="badge reserved" title="IP is reserved in the router">reserved</span>`;
+      }
+      if (value === "automatic") {
+        return `<span class="badge auto" title="IP assigned automatically (DHCP)">auto</span>`;
+      }
+      return escapeHtml(value || "unknown");
+    }
     const raw = definition.value(device);
     if (definition.kind === "rate") return formatRate(raw);
     if (definition.kind === "bytes") return formatBytes(raw);
@@ -216,6 +226,12 @@ class HuaweiDevicesCard extends HTMLElement {
 
   _cellTitle(column, device) {
     const definition = COLUMNS[column.key];
+    if (column.key === "source") {
+      const value = device.ip_source;
+      if (value === "reserved") return "IP is reserved in the router";
+      if (value === "automatic") return "IP assigned automatically (DHCP)";
+      return "IP source unknown";
+    }
     if (definition.kind === "bytes") return `${Number(definition.value(device)) || 0} bytes`;
     if (definition.kind === "rate") return `${Number(definition.value(device)) || 0} kB/s`;
     return "";
@@ -269,10 +285,14 @@ class HuaweiDevicesCard extends HTMLElement {
 
         const cells = columns
           .map((column) => {
-            const align = COLUMNS[column.key].kind === "text" ? "" : " rate";
+            const definition = COLUMNS[column.key];
+            const align = definition.kind === "text" ? "" : " rate";
+            // Keep the semantic colour of the live rates.
+            const emphasis =
+              column.key === "download" ? " down" : column.key === "upload" ? " up" : "";
             const title = this._cellTitle(column, device);
             const titleAttr = title ? ` title="${escapeHtml(title)}"` : "";
-            return `<td class="cell${align}"${titleAttr}>${this._formatCell(column, device)}</td>`;
+            return `<td class="cell${align}${emphasis}"${titleAttr}>${this._formatCell(column, device)}</td>`;
           })
           .join("");
 
@@ -325,6 +345,8 @@ class HuaweiDevicesCard extends HTMLElement {
         .badge.reserved { color: var(--warning-color, #ff9800); opacity: 0.95; }
         .badge.auto { opacity: 0.55; }
         .cell.rate { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        td.down { color: var(--success-color, #43a047); }
+        td.up { color: var(--info-color, #039be5); }
         .empty { padding: 16px 4px; opacity: 0.7; font-size: 0.9rem; }
       </style>
       <ha-card>
