@@ -29,8 +29,12 @@ title: Router devices
 | `title` | `Router devices` | Card header |
 | `show_inactive` | `false` | Also list known-but-disconnected devices (rates read 0) |
 | `show_ip` | `true` | Show the IP address under the device name |
-| `sort` | `download` | `download`, `upload`, or `name` |
+| `sort` | `download` | Initial sort: `download`, `upload`, or `name` |
 | `max_rows` | `0` | Maximum rows; `0` shows every matching device |
+
+Click a column header to sort by it; click the same header again to reverse the
+direction. The header shows ▲ or ▼ for the active column. `sort` only sets the
+initial order.
 
 The header shows the device count and the summed download/upload rate of the
 listed devices. Values come from the router's own host table and refresh with

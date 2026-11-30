@@ -30,6 +30,10 @@ class HuaweiDevicesCard extends HTMLElement {
     this.attachShadow({ mode: "open" });
     this._config = {};
     this._hass = undefined;
+    this._sortKey = "download";
+    this._sortDir = "desc";
+    // Delegated: survives the innerHTML rebuilds done by _render().
+    this.shadowRoot.addEventListener("click", (event) => this._onHeaderClick(event));
   }
 
   static getStubConfig() {
@@ -40,7 +44,7 @@ class HuaweiDevicesCard extends HTMLElement {
     this._hass = hass;
     const state = hass.states[this._config.entity];
     const signature = state
-      ? `${state.state}|${state.last_updated}|${this._config.show_inactive}|${this._config.sort}|${this._config.max_rows}`
+      ? `${state.state}|${state.last_updated}|${this._config.show_inactive}|${this._config.max_rows}`
       : "missing";
     if (signature === this._signature) return;
     this._signature = signature;
@@ -57,7 +61,26 @@ class HuaweiDevicesCard extends HTMLElement {
       max_rows: 0,
       ...(config || {}),
     };
+    const initial = ["download", "upload", "name"].includes(this._config.sort)
+      ? this._config.sort
+      : "download";
+    this._sortKey = initial;
+    this._sortDir = initial === "name" ? "asc" : "desc";
     this._signature = undefined;
+    this._render();
+  }
+
+  _onHeaderClick(event) {
+    const header = event.target?.closest?.("th[data-key]");
+    if (!header) return;
+
+    const key = header.dataset.key;
+    if (key === this._sortKey) {
+      this._sortDir = this._sortDir === "asc" ? "desc" : "asc";
+    } else {
+      this._sortKey = key;
+      this._sortDir = key === "name" ? "asc" : "desc";
+    }
     this._render();
   }
 
@@ -76,14 +99,18 @@ class HuaweiDevicesCard extends HTMLElement {
       this._config.show_inactive ? true : device.active,
     );
 
-    const key = ["download", "upload", "name"].includes(this._config.sort)
-      ? this._config.sort
-      : "download";
+    const direction = this._sortDir === "asc" ? 1 : -1;
     devices = devices.sort((left, right) => {
-      if (key === "name") {
-        return String(left.name ?? "").localeCompare(String(right.name ?? ""));
+      if (this._sortKey === "name") {
+        return (
+          direction *
+          String(left.name ?? "").localeCompare(String(right.name ?? ""), undefined, {
+            sensitivity: "base",
+            numeric: true,
+          })
+        );
       }
-      return (Number(right[key]) || 0) - (Number(left[key]) || 0);
+      return direction * ((Number(left[this._sortKey]) || 0) - (Number(right[this._sortKey]) || 0));
     });
 
     const limit = Number(this._config.max_rows) || 0;
@@ -127,11 +154,18 @@ class HuaweiDevicesCard extends HTMLElement {
       })
       .join("");
 
+    const arrow = (key) =>
+      key === this._sortKey ? (this._sortDir === "asc" ? " ▲" : " ▼") : "";
+
     const body = state
       ? devices.length
         ? `<table>
              <thead>
-               <tr><th>Device</th><th class="rate">Down</th><th class="rate">Up</th></tr>
+               <tr>
+                 <th class="sortable" data-key="name">Device${arrow("name")}</th>
+                 <th class="sortable rate" data-key="download">Down${arrow("download")}</th>
+                 <th class="sortable rate" data-key="upload">Up${arrow("upload")}</th>
+               </tr>
              </thead>
              <tbody>${rows}</tbody>
            </table>`
@@ -147,6 +181,8 @@ class HuaweiDevicesCard extends HTMLElement {
         table { width: 100%; border-collapse: collapse; margin-top: 6px; }
         th { text-align: left; font-size: 0.75rem; font-weight: 500; text-transform: uppercase;
              letter-spacing: 0.04em; opacity: 0.6; padding: 6px 4px; border-bottom: 1px solid var(--divider-color); }
+        th.sortable { cursor: pointer; user-select: none; }
+        th.sortable:hover { opacity: 0.95; color: var(--primary-color); }
         td { padding: 7px 4px; border-bottom: 1px solid var(--divider-color); vertical-align: top; }
         tr:last-child td { border-bottom: none; }
         .device { font-size: 0.9rem; }
