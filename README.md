@@ -3,8 +3,6 @@
 A Lovelace card that lists the client devices your Huawei mesh reports, with the
 live download and upload rate for each device.
 
-![Huawei devices card](https://raw.githubusercontent.com/vitska/ha-huawei-devices-card/main/preview.png)
-
 ## Requirements
 
 The [Huawei Mesh Router](https://github.com/vitska/ha-huawei-mesh-router)
