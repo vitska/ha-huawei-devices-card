@@ -1,0 +1,43 @@
+# Huawei devices card
+
+A Lovelace card that lists the client devices your Huawei mesh reports, with the
+live download and upload rate for each device.
+
+![Huawei devices card](https://raw.githubusercontent.com/vitska/ha-huawei-devices-card/main/preview.png)
+
+## Requirements
+
+The [Huawei Mesh Router](https://github.com/vitska/ha-huawei-mesh-router)
+integration (0.10.4 or newer), which exposes the `known devices` sensor and its
+`device_list` attribute.
+
+## Install
+
+HACS → **Custom repositories** → add
+`https://github.com/vitska/ha-huawei-devices-card` as a **Dashboard** (plugin)
+repository, then install it and reload your browser.
+
+## Usage
+
+```yaml
+type: custom:huawei-devices-card
+entity: sensor.huawei_router_known_devices
+title: Router devices
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `entity` | `sensor.huawei_router_known_devices` | Sensor that carries the `device_list` attribute |
+| `title` | `Router devices` | Card header |
+| `show_inactive` | `false` | Also list known-but-disconnected devices (rates read 0) |
+| `show_ip` | `true` | Show the IP address under the device name |
+| `sort` | `download` | `download`, `upload`, or `name` |
+| `max_rows` | `0` | Maximum rows; `0` shows every matching device |
+
+The header shows the device count and the summed download/upload rate of the
+listed devices. Values come from the router's own host table and refresh with
+each integration poll (30 s by default).
+
+## Licence
+
+MIT
