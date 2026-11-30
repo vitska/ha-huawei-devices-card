@@ -37,6 +37,10 @@ Click a device name to open its device page — the card matches the row's MAC
 against the device registry, so it works even when the router renames a client.
 A device with no registry entry falls back to opening the source sensor.
 
+Under each device name the card shows the IP and, from the integration's
+`ip_source` field, a **reserved** badge when the address is reserved in the
+router or a muted **auto** badge when it is assigned by DHCP.
+
 Click a column header to sort by it; click the same header again to reverse the
 direction. The header shows ▲ or ▼ for the active column. `sort` only sets the
 initial order.

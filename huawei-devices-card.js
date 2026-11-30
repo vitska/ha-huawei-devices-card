@@ -199,6 +199,12 @@ class HuaweiDevicesCard extends HTMLElement {
           .filter(Boolean)
           .map(escapeHtml)
           .join(" · ");
+        const reserved = device.ip_source === "reserved";
+        const sourceBadge = reserved
+          ? `<span class="badge reserved" title="IP is reserved in the router">reserved</span>`
+          : device.ip_source === "automatic"
+            ? `<span class="badge auto" title="IP assigned automatically (DHCP)">auto</span>`
+            : "";
 
         return `
           <tr>
@@ -207,7 +213,7 @@ class HuaweiDevicesCard extends HTMLElement {
                    data-device-mac="${escapeHtml(device.mac || "")}"
                    ${deviceId ? `data-device-id="${escapeHtml(deviceId)}"` : ""}
                    title="${deviceId ? "Open device page" : "Open source sensor"}">${name}</div>
-              ${meta ? `<div class="meta">${meta}</div>` : ""}
+              ${meta || sourceBadge ? `<div class="meta">${meta}${meta && sourceBadge ? " " : ""}${sourceBadge}</div>` : ""}
             </td>
             <td class="rate down">${formatRate(device.download)}</td>
             <td class="rate up">${formatRate(device.upload)}</td>
@@ -250,6 +256,10 @@ class HuaweiDevicesCard extends HTMLElement {
         .device.linked { cursor: pointer; }
         .device.linked:hover { color: var(--primary-color); text-decoration: underline; }
         .meta { font-size: 0.75rem; opacity: 0.6; margin-top: 2px; }
+        .badge { display: inline-block; font-size: 0.65rem; line-height: 1.4; padding: 0 5px;
+                 border-radius: 8px; border: 1px solid currentColor; vertical-align: 1px; }
+        .badge.reserved { color: var(--warning-color, #ff9800); opacity: 0.95; }
+        .badge.auto { opacity: 0.55; }
         .rate { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
         .down { color: var(--success-color, #43a047); }
         .up { color: var(--info-color, #039be5); }
