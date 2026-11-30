@@ -33,7 +33,7 @@ class HuaweiDevicesCard extends HTMLElement {
     this._sortKey = "download";
     this._sortDir = "desc";
     // Delegated: survives the innerHTML rebuilds done by _render().
-    this.shadowRoot.addEventListener("click", (event) => this._onHeaderClick(event));
+    this.shadowRoot.addEventListener("click", (event) => this._onClick(event));
   }
 
   static getStubConfig() {
@@ -57,6 +57,7 @@ class HuaweiDevicesCard extends HTMLElement {
       title: "Router devices",
       show_inactive: false,
       show_ip: true,
+      device_page: true,
       sort: "download",
       max_rows: 0,
       ...(config || {}),
@@ -68,6 +69,60 @@ class HuaweiDevicesCard extends HTMLElement {
     this._sortDir = initial === "name" ? "asc" : "desc";
     this._signature = undefined;
     this._render();
+  }
+
+  _onClick(event) {
+    const name = event.target?.closest?.("[data-device-mac]");
+    if (name) {
+      this._openDevice(name.dataset.deviceId, event);
+      return;
+    }
+    const header = event.target?.closest?.("th[data-key]");
+    if (header) this._onHeaderClick(event);
+  }
+
+  _deviceIdForMac(mac) {
+    const needle = String(mac || "").toLowerCase();
+    if (!needle) return undefined;
+    for (const [deviceId, device] of Object.entries(this._hass?.devices ?? {})) {
+      for (const connection of device.connections ?? []) {
+        if (
+          connection?.[0] === "mac" &&
+          String(connection[1] || "").toLowerCase() === needle
+        ) {
+          return deviceId;
+        }
+      }
+    }
+    return undefined;
+  }
+
+  _openDevice(deviceId, event) {
+    if (!deviceId) {
+      // No matching device entry: open the source sensor instead of doing nothing.
+      this._fireMoreInfo(this._config.entity);
+      return;
+    }
+
+    const path = `/config/devices/device/${deviceId}`;
+    if (event?.metaKey || event?.ctrlKey || event?.shiftKey) {
+      window.open(path, "_blank");
+      return;
+    }
+    window.history.pushState(null, "", path);
+    window.dispatchEvent(
+      new window.CustomEvent("location-changed", { detail: { replace: false } }),
+    );
+  }
+
+  _fireMoreInfo(entityId) {
+    this.dispatchEvent(
+      new window.CustomEvent("hass-more-info", {
+        detail: { entityId },
+        bubbles: true,
+        composed: true,
+      }),
+    );
   }
 
   _onHeaderClick(event) {
@@ -134,6 +189,9 @@ class HuaweiDevicesCard extends HTMLElement {
     const rows = devices
       .map((device) => {
         const name = escapeHtml(device.name || device.mac || "unknown");
+        const deviceId = this._config.device_page
+          ? this._deviceIdForMac(device.mac)
+          : undefined;
         const meta = [
           this._config.show_ip ? device.ip : null,
           device.via && device.via !== "Primary router" ? device.via : null,
@@ -145,7 +203,10 @@ class HuaweiDevicesCard extends HTMLElement {
         return `
           <tr>
             <td class="name">
-              <div class="device">${name}</div>
+              <div class="device${deviceId ? " linked" : ""}"
+                   data-device-mac="${escapeHtml(device.mac || "")}"
+                   ${deviceId ? `data-device-id="${escapeHtml(deviceId)}"` : ""}
+                   title="${deviceId ? "Open device page" : "Open source sensor"}">${name}</div>
               ${meta ? `<div class="meta">${meta}</div>` : ""}
             </td>
             <td class="rate down">${formatRate(device.download)}</td>
@@ -186,6 +247,8 @@ class HuaweiDevicesCard extends HTMLElement {
         td { padding: 7px 4px; border-bottom: 1px solid var(--divider-color); vertical-align: top; }
         tr:last-child td { border-bottom: none; }
         .device { font-size: 0.9rem; }
+        .device.linked { cursor: pointer; }
+        .device.linked:hover { color: var(--primary-color); text-decoration: underline; }
         .meta { font-size: 0.75rem; opacity: 0.6; margin-top: 2px; }
         .rate { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
         .down { color: var(--success-color, #43a047); }

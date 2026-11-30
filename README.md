@@ -29,8 +29,13 @@ title: Router devices
 | `title` | `Router devices` | Card header |
 | `show_inactive` | `false` | Also list known-but-disconnected devices (rates read 0) |
 | `show_ip` | `true` | Show the IP address under the device name |
+| `device_page` | `true` | Clicking a device name opens that device's page (`/config/devices/device/…`); `Ctrl`/`Cmd`/`Shift`-click opens it in a new tab |
 | `sort` | `download` | Initial sort: `download`, `upload`, or `name` |
 | `max_rows` | `0` | Maximum rows; `0` shows every matching device |
+
+Click a device name to open its device page — the card matches the row's MAC
+against the device registry, so it works even when the router renames a client.
+A device with no registry entry falls back to opening the source sensor.
 
 Click a column header to sort by it; click the same header again to reverse the
 direction. The header shows ▲ or ▼ for the active column. `sort` only sets the
